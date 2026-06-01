@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout Helper</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Checkout Helper</h1>
+      <p>在当前标签页执行脚本。</p>
+    </header>
+
+    <section class="status-card">
+      <div class="label">当前标签页</div>
+      <div id="tabUrl" class="url">读取中...</div>
+    </section>
+
+    <section class="buttons">
+      <button id="generateCheckoutButton">
+        <span class="title">0. 生成 Checkout Link</span>
+        <span class="desc">打开 ChatGPT session，读取 accessToken，调用 checkout API，并打开生成链接。</span>
+      </button>
+
+      <button data-script="scripts/chrome_checkout_prefill.js">
+        <span class="title">1. 预填 GoPay 账单</span>
+        <span class="desc">选择 GoPay，填写账单信息，高亮条款和 Subscribe。</span>
+      </button>
+
+      <button data-script="scripts/fill_phone_after_subscribe.js">
+        <span class="title">2. 填写跳转页手机号</span>
+        <span class="desc">在 Subscribe 后页面填写手机号 12345677。</span>
+      </button>
+
+      <button data-script="scripts/highlight_bottom_button.js">
+        <span class="title">3. 高亮 Link and pay</span>
+        <span class="desc">严格匹配 Midtrans GoPay 页面底部 Link and pay 按钮。</span>
+      </button>
+
+      <button data-script="scripts/wait_and_select_sms.js">
+        <span class="title">4. 等待并选择 SMS</span>
+        <span class="desc">等待 SMS 选项可用后选择发送短信验证码。</span>
+      </button>
+    </section>
+
+    <section class="log-card">
+      <div class="label">执行日志</div>
+      <pre id="log">尚未执行。</pre>
+    </section>
+  </main>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

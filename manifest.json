@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Apple Accounts Checkout Helper",
+  "version": "1.0.0",
+  "description": "Run checkout helper scripts from a Chrome side panel.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://pay.openai.com/*",
+    "https://app.midtrans.com/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://cha.nerver.cc/*"
+  ],
+  "action": {
+    "default_title": "Checkout Helper"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}
