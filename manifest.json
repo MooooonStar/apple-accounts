@@ -12,6 +12,7 @@
   "host_permissions": [
     "https://pay.openai.com/*",
     "https://app.midtrans.com/*",
+    "https://merchants-gws-app.gopayapi.com/*",
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
     "https://cha.nerver.cc/*"

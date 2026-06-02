@@ -175,17 +175,18 @@
     return found;
   }
 
-  highlight(found.button);
+  // highlight(found.button);
+  found.button.click();
 
-  var info = {
-    ok: true,
-    method: found.method,
-    button: describeElement(found.button),
-    url: String(location.href),
-    note: '脚本只高亮实际的 Link and pay 按钮，不会自动点击。请你本人手动点击。'
-  };
+  // var info = {
+  //   ok: true,
+  //   method: found.method,
+  //   button: describeElement(found.button),
+  //   url: String(location.href),
+  //   note: '脚本只高亮实际的 Link and pay 按钮，不会自动点击。请你本人手动点击。'
+  // };
 
-  console.log('highlight actual Link and pay button:', found.button);
-  console.log('button info:', info);
+  // console.log('highlight actual Link and pay button:', found.button);
+  // console.log('button info:', info);
   return info;
 })();

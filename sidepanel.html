@@ -34,9 +34,9 @@
         <span class="desc">在 Subscribe 后页面填写手机号 12345677。</span>
       </button>
 
-      <button data-script="scripts/highlight_bottom_button.js">
-        <span class="title">3. 高亮 Link and pay</span>
-        <span class="desc">严格匹配 Midtrans GoPay 页面底部 Link and pay 按钮。</span>
+      <button data-script="scripts/link.js" data-all-frames="true">
+        <span class="title">3. 高亮 Link 按钮</span>
+        <span class="desc">定位 Midtrans/GoPay linking 页面里的 Link and pay 或 Hubungkan 按钮。</span>
       </button>
 
       <button data-script="scripts/wait_and_select_sms.js">
@@ -50,6 +50,7 @@
       <pre id="log">尚未执行。</pre>
     </section>
   </main>
+  <script src="scripts/generate_checkout_link.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

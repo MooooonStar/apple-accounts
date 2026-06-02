@@ -8,6 +8,7 @@
     city: 'Inesville',
     province: /Nusa Tenggara Timur|East Nusa Tenggara/i,
     country: /^Indonesia$/i,
+    phoneCountry: /Indonesia\s*\(\+62\)|^Indonesia$/i,
     postal: '15310',
     phone: '87869604055'
   };
@@ -63,6 +64,33 @@
     ev(el, 'change');
     return true;
   }
+  async function waitFor(fn, timeoutMs, intervalMs) {
+    var deadline = Date.now() + (timeoutMs || 3000);
+    var result;
+    while (Date.now() <= deadline) {
+      result = fn();
+      if (result) return result;
+      await sleep(intervalMs || 100);
+    }
+    return null;
+  }
+  function fieldHaystack(el) {
+    var labelText = '';
+    try {
+      labelText = arr(el.labels).map(text).join(' ');
+    } catch (error) {}
+    return [
+      el.id,
+      el.name,
+      el.placeholder,
+      el.autocomplete,
+      el.getAttribute('aria-label'),
+      el.getAttribute('aria-labelledby'),
+      el.getAttribute('data-testid'),
+      labelText,
+      text(el)
+    ].join(' ');
+  }
   function banner(message, color) {
     var el = document.getElementById('checkout-helper-status');
     if (!el) {
@@ -110,24 +138,24 @@
     function add(el) {
       if (el && visible(el) && out.indexOf(el) === -1) out.push(el);
     }
+    arr(document.querySelectorAll('button,[role="button"],[role="radio"],label')).forEach(function (el) {
+      if (/Pay with GoPay|\bGoPay\b/i.test(text(el))) {
+        add(el);
+        add(nearestClickable(el));
+      }
+    });
     var radio = findGoPayRadio();
     add(radio);
     if (radio && radio.id) {
       add(document.querySelector('label[for="' + (window.CSS && CSS.escape ? CSS.escape(radio.id) : radio.id) + '"]'));
     }
     if (radio) add(nearestClickable(radio));
-    arr(document.querySelectorAll('button,[role="button"],[role="radio"],label')).forEach(function (el) {
-      if (/\bGoPay\b|Pay with GoPay/i.test(text(el))) {
-        add(el);
-        add(nearestClickable(el));
-      }
-    });
     return out;
   }
   async function requireGoPaySelected() {
-    if (isGoPaySelected()) return true;
     var targets = goPayTargets();
     if (!targets.length) {
+      if (isGoPaySelected()) return true;
       var paymentText = arr(document.querySelectorAll('button,[role="radio"],label,div,span'))
         .filter(visible)
         .map(text)
@@ -141,7 +169,7 @@
     }
     for (var i = 0; i < targets.length; i++) {
       click(targets[i]);
-      await sleep(250);
+      await sleep(500);
       if (isGoPaySelected()) return true;
     }
     var message2 = '找到了 GoPay 元素，但无法确认 GoPay 已选中，已停止预填以避免填错支付方式。';
@@ -150,14 +178,7 @@
   }
   function findInput(patterns) {
     return arr(document.querySelectorAll('input,textarea')).filter(visible).find(function (el) {
-      var haystack = [
-        el.id,
-        el.name,
-        el.placeholder,
-        el.autocomplete,
-        el.getAttribute('aria-label'),
-        text(el)
-      ].join(' ');
+      var haystack = fieldHaystack(el);
       return patterns.some(function (pattern) { return pattern.test(haystack); });
     });
   }
@@ -176,43 +197,79 @@
     return true;
   }
   async function selectNative(patterns, optionPattern, label) {
-    var select = arr(document.querySelectorAll('select')).filter(visible).find(function (el) {
-      var haystack = [el.id, el.name, el.getAttribute('aria-label'), text(el)].join(' ');
-      return patterns.some(function (pattern) { return pattern.test(haystack); });
-    });
-    if (!select) return false;
-    var option = arr(select.options).find(function (opt) { return optionPattern.test(opt.textContent || ''); });
-    if (!option) {
+    var match = await waitFor(function () {
+      var matchingSelects = arr(document.querySelectorAll('select')).filter(visible).filter(function (el) {
+        var haystack = fieldHaystack(el);
+        return patterns.some(function (pattern) { return pattern.test(haystack); });
+      });
+      for (var i = 0; i < matchingSelects.length; i++) {
+        var select = matchingSelects[i];
+        var option = arr(select.options).find(function (opt) {
+          return optionPattern.test(opt.textContent || '') || optionPattern.test(opt.value || '');
+        });
+        if (option) return { select: select, option: option };
+      }
+      return null;
+    }, 3000, 100);
+    if (!match) {
       console.warn('未找到选项：' + label);
       return false;
     }
-    setVal(select, option.value);
-    option.selected = true;
-    ev(select, 'input');
-    ev(select, 'change');
+    setVal(match.select, match.option.value);
+    match.option.selected = true;
+    ev(match.select, 'input');
+    ev(match.select, 'change');
+    await sleep(100);
+    return true;
+  }
+  async function selectNativeByOption(optionPattern, label) {
+    var match = await waitFor(function () {
+      var visibleSelects = arr(document.querySelectorAll('select')).filter(visible);
+      for (var i = 0; i < visibleSelects.length; i++) {
+        var select = visibleSelects[i];
+        var option = arr(select.options).find(function (opt) {
+          return optionPattern.test(opt.textContent || '') || optionPattern.test(opt.value || '');
+        });
+        if (option) return { select: select, option: option };
+      }
+      return null;
+    }, 4000, 100);
+    if (!match) {
+      console.warn('未找到包含目标选项的下拉：' + label);
+      return false;
+    }
+    setVal(match.select, match.option.value);
+    match.option.selected = true;
+    ev(match.select, 'input');
+    ev(match.select, 'change');
     await sleep(100);
     return true;
   }
   async function selectCustom(patterns, optionPattern, label) {
-    var control = arr(document.querySelectorAll(
-      'button,[role="combobox"],[aria-haspopup="listbox"],[aria-haspopup="menu"],div'
-    )).filter(visible).find(function (el) {
-      var haystack = [
-        el.id,
-        el.getAttribute('aria-label'),
-        el.getAttribute('data-testid'),
-        text(el)
-      ].join(' ');
-      return patterns.some(function (pattern) { return pattern.test(haystack); });
-    });
+    var control = await waitFor(function () {
+      return arr(document.querySelectorAll(
+        'button,[role="combobox"],[aria-haspopup="listbox"],[aria-haspopup="menu"],div'
+      )).filter(visible).find(function (el) {
+        var haystack = [
+          el.id,
+          el.getAttribute('aria-label'),
+          el.getAttribute('aria-labelledby'),
+          el.getAttribute('data-testid'),
+          text(el)
+        ].join(' ');
+        return patterns.some(function (pattern) { return pattern.test(haystack); });
+      });
+    }, 3000, 100);
     if (!control) return false;
     click(control);
     await sleep(150);
-    var option = arr(document.querySelectorAll(
-      '[role="option"],[role="menuitem"],li,button,div'
-    )).filter(visible).find(function (el) {
-      return optionPattern.test(text(el));
-    });
+    var option = await waitFor(function () {
+      return arr(document.querySelectorAll(
+        '[role="option"],[role="menuitem"],li,button,div'
+      )).filter(visible).find(function (el) {
+        return optionPattern.test(text(el));
+      });
+    }, 2500, 100);
     if (!option) {
       console.warn('未找到自定义下拉选项：' + label);
       return false;
@@ -225,6 +282,27 @@
     return await selectNative(patterns, optionPattern, label) ||
       await selectCustom(patterns, optionPattern, label);
   }
+  async function selectProvince() {
+    await waitFor(function () {
+      return arr(document.querySelectorAll('select')).filter(visible).some(function (el) {
+        var haystack = fieldHaystack(el);
+        return /billingAdministrativeArea|province|state|region|administrative.?area/i.test(haystack) ||
+          arr(el.options).some(function (opt) {
+            return DATA.province.test(opt.textContent || '') || DATA.province.test(opt.value || '');
+          });
+      });
+    }, 5000, 100);
+    return await selectOption([/billingAdministrativeArea|province|state|region|administrative.?area/i], DATA.province, 'province') ||
+      await selectNativeByOption(DATA.province, 'province');
+  }
+  async function selectBillingCountry() {
+    return await selectOption([/billingCountry|country or region/i], DATA.country, 'country') ||
+      await selectOption([/country/i], DATA.country, 'country');
+  }
+  async function selectPhoneCountry() {
+    return await selectOption([/phone.*country.*code|country.*code|phoneCountry|tel-country|countryCode/i], DATA.phoneCountry, 'phone country') ||
+      await selectNativeByOption(DATA.phoneCountry, 'phone country');
+  }
 
   var goPay = await requireGoPaySelected();
   if (goPay && goPay.ok === false) return goPay;
@@ -232,22 +310,32 @@
   await sleep(400);
   var filled = [];
   if (await fillInput([/billingName|name/i], DATA.name, 'name')) filled.push('name');
-  if (await selectOption([/billingCountry|country/i], DATA.country, 'country')) filled.push('country');
+  if (await selectBillingCountry()) filled.push('country');
   if (await fillInput([/billingAddressLine1|address.?line.?1|address-line1/i], DATA.address1, 'address line 1')) filled.push('address1');
   if (await fillInput([/billingLocality|city|locality/i], DATA.city, 'city')) filled.push('city');
-  if (await selectOption([/billingAdministrativeArea|province|state|region/i], DATA.province, 'province')) filled.push('province');
+  if (await selectProvince()) filled.push('province');
   if (await fillInput([/billingPostalCode|postal|zip/i], DATA.postal, 'postal code')) filled.push('postal');
+  if (await selectPhoneCountry()) filled.push('phoneCountry');
   var phone = findInput([/phone|mobile|tel|msisdn|nomor|ponsel|telepon|handphone/i]);
-  if (phone) setVal(phone, DATA.phone);
+  if (phone) {
+    setVal(phone, DATA.phone);
+    filled.push('phone');
+  }
 
-  mark(document.querySelector('#termsOfServiceConsentCheckbox,input[name="termsOfServiceConsentCheckbox"]'), '请手动勾选条款');
-  mark(arr(document.querySelectorAll('button[type="submit"],button')).filter(function (button) {
+  var terms = document.querySelector('#termsOfServiceConsentCheckbox,input[name="termsOfServiceConsentCheckbox"]');
+  if (terms) terms.click();
+
+  var submit = arr(document.querySelectorAll('button[type="submit"],button')).filter(function (button) {
     return /subscribe/i.test(text(button));
-  })[0], '请手动点击 Subscribe');
+  })[0];
+  if (submit) submit.click();
+  // mark(document.querySelector('#termsOfServiceConsentCheckbox,input[name="termsOfServiceConsentCheckbox"]'), '请手动勾选条款');
+  // mark(arr(document.querySelectorAll('button[type="submit"],button')).filter(function (button) {
+  //   return /subscribe/i.test(text(button));
+  // })[0], '请手动点击 Subscribe');
 
   var doneMessage = filled.length
     ? 'GoPay 已确认，已预填字段：' + filled.join(', ') + '。请手动勾选条款并点击 Subscribe。'
     : 'GoPay 已确认，但没有匹配到账单输入框。请检查页面字段是否已变更。';
-  banner(doneMessage, filled.length ? '#34c759' : '#ff9500');
   return { ok: !!filled.length, message: doneMessage };
 })();
