@@ -2,16 +2,52 @@
 // 先确认/选择 payment method GoPay，再填写账单信息。
 // 不自动勾选条款；不自动点击 Subscribe。
 (async function run() {
-  var DATA = {
-    name: 'Indah Permata',
-    address1: '37221 W 11th Street',
-    city: 'Inesville',
-    province: /Nusa Tenggara Timur|East Nusa Tenggara/i,
-    country: /^Indonesia$/i,
-    phoneCountry: /Indonesia\s*\(\+62\)|^Indonesia$/i,
-    postal: '15310',
-    phone: '87869604055'
-  };
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function pad(value) { return String(value).padStart(2, '0'); }
+  function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function randomPhone() {
+    return pick(['811', '812', '813', '821', '822', '823', '831', '851', '852', '853', '855', '856', '857', '858', '877', '878', '895', '896', '897', '898', '899']) +
+      String(randomInt(10000000, 99999999));
+  }
+  function configuredPhone() {
+    return String(window.__CHECKOUT_HELPER_PHONE__ || '').replace(/\D/g, '').replace(/^62/, '');
+  }
+  function generateData() {
+    var firstNames = ['Ahmad', 'Budi', 'Dimas', 'Eko', 'Fajar', 'Rizky', 'Agus', 'Andi', 'Sinta', 'Dewi', 'Maya', 'Putri', 'Ayu', 'Rina', 'Lestari', 'Nadia'];
+    var lastNames = ['Pratama', 'Saputra', 'Wijaya', 'Santoso', 'Hidayat', 'Gunawan', 'Nugroho', 'Permana', 'Sari', 'Wulandari', 'Lestari', 'Anggraini'];
+    var streets = ['Jalan Melati', 'Jalan Kenanga', 'Jalan Merdeka', 'Jalan Diponegoro', 'Jalan Sudirman', 'Jalan Mawar', 'Jalan Cendana'];
+    var regions = [
+      { city: 'Bandar Lampung', pattern: /^Lampung\b|Lampung/i },
+      { city: 'Gorontalo', pattern: /^Gorontalo\b|Gorontalo/i },
+      { city: 'Denpasar', pattern: /^Bali\b|Bali/i },
+      { city: 'Yogyakarta', pattern: /Daerah Istimewa Yogyakarta|Special Region of Yogyakarta|Yogyakarta/i },
+      { city: 'Bandung', pattern: /Jawa Barat|West Java/i },
+      { city: 'Semarang', pattern: /Jawa Tengah|Central Java/i },
+      { city: 'Makassar', pattern: /Sulawesi Selatan|South Sulawesi/i },
+      { city: 'Mataram', pattern: /Nusa Tenggara Barat|West Nusa Tenggara/i }
+    ];
+    var first = pick(firstNames);
+    var last = pick(lastNames);
+    var region = pick(regions);
+    var year = randomInt(1980, 2005);
+    var month = randomInt(1, 12);
+    var day = randomInt(1, 28);
+    return {
+      name: first + ' ' + last,
+      gender: ['Sinta', 'Dewi', 'Maya', 'Putri', 'Ayu', 'Rina', 'Lestari', 'Nadia'].indexOf(first) >= 0 ? 'female' : 'male',
+      birthDate: year + '-' + pad(month) + '-' + pad(day),
+      email: first + '_' + last + randomInt(10, 99) + '@gmail.com',
+      address1: streets[Math.floor(Math.random() * streets.length)] + ' No. ' + randomInt(10, 199),
+      city: region.city,
+      province: region.pattern,
+      country: /^Indonesia$/i,
+      phoneCountry: /Indonesia\s*\(\+62\)|^Indonesia$/i,
+      postal: String(randomInt(10000, 99999)),
+      phone: configuredPhone() || randomPhone()
+    };
+  }
+  var DATA = generateData();
+  console.log('Generated checkout test DATA:', DATA);
 
   function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function arr(x) { return Array.prototype.slice.call(x || []); }

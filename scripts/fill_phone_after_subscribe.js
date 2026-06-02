@@ -1,8 +1,12 @@
 // fill_phone_after_subscribe.js
-// 在点击 Subscribe 后的新页面填写手机号 12345677，并选中/高亮 Link and pay 按钮。
+// 在点击 Subscribe 后的新页面填写自动生成的印尼手机号，并选中/高亮 Link and pay 按钮。
 // 不自动点击继续/支付/确认按钮。
 (function run(){
-  var PHONE='87869604055';
+  function pick(list){return list[Math.floor(Math.random()*list.length)]}
+  function randomInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+  function randomPhone(){return pick(['811','812','813','821','822','823','831','851','852','853','855','856','857','858','877','878','895','896','897','898','899'])+String(randomInt(10000000,99999999))}
+  function configuredPhone(){return String(window.__CHECKOUT_HELPER_PHONE__||'').replace(/\D/g,'').replace(/^62/,'')}
+  var PHONE=configuredPhone()||randomPhone();
   function vis(el){ if(!el) return false; var r=el.getBoundingClientRect(); var s=getComputedStyle(el); return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity!==0&&!!(r.width||r.height||el.getClientRects().length); }
   function arr(x){ return Array.prototype.slice.call(x||[]); }
   function text(el){ return String(el&&(el.innerText||el.textContent||el.value||el.placeholder||el.getAttribute('aria-label')||el.getAttribute('title')||el.name||el.id)||'').replace(/\s+/g,' ').trim(); }
@@ -35,8 +39,7 @@
   el.style.outline='4px solid #34c759'; el.style.outlineOffset='4px';
   setTimeout(function(){
     var button=findLinkAndPayButton();
-    button.click();
-    // var selected=selectButton(button);
+    var selected=selectButton(button);
     console.log('已填写手机号：', PHONE, el);
     console.log(selected?'已选中 Link and pay 按钮':'未选中 Link and pay 按钮', button);
   },300);

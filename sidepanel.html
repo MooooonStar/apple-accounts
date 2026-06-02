@@ -18,6 +18,13 @@
       <div id="tabUrl" class="url">读取中...</div>
     </section>
 
+    <section class="config-card">
+      <label class="label" for="phoneInput">手机号</label>
+      <input id="phoneInput" class="text-input" type="tel" inputmode="numeric" placeholder="例如 85133155640">
+      <label class="label" for="otpInput">验证码</label>
+      <input id="otpInput" class="text-input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="输入后按 Enter 预填">
+    </section>
+
     <section class="buttons">
       <button id="generateCheckoutButton">
         <span class="title">0. 生成 Checkout Link</span>
@@ -31,7 +38,7 @@
 
       <button data-script="scripts/fill_phone_after_subscribe.js">
         <span class="title">2. 填写跳转页手机号</span>
-        <span class="desc">在 Subscribe 后页面填写手机号 12345677。</span>
+        <span class="desc">在 Subscribe 后页面填写侧边栏手机号；留空则自动生成。</span>
       </button>
 
       <button data-script="scripts/link.js" data-all-frames="true">
@@ -39,7 +46,7 @@
         <span class="desc">定位 Midtrans/GoPay linking 页面里的 Link and pay 或 Hubungkan 按钮。</span>
       </button>
 
-      <button data-script="scripts/wait_and_select_sms.js">
+      <button data-script="scripts/wait_and_select_sms.js" data-all-frames="true">
         <span class="title">4. 等待并选择 SMS</span>
         <span class="desc">等待 SMS 选项可用后选择发送短信验证码。</span>
       </button>

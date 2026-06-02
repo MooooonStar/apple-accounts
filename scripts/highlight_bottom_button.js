@@ -175,18 +175,22 @@
     return found;
   }
 
-  // highlight(found.button);
-  found.button.click();
+  console.log('button found:', found.button);
 
-  // var info = {
-  //   ok: true,
-  //   method: found.method,
-  //   button: describeElement(found.button),
-  //   url: String(location.href),
-  //   note: '脚本只高亮实际的 Link and pay 按钮，不会自动点击。请你本人手动点击。'
-  // };
+  found.button.addEventListener(
+    'click',
+    function (e) {
+      console.log('click captured');
+      console.log('isTrusted:', e.isTrusted);
+    },
+    true
+  );
 
-  // console.log('highlight actual Link and pay button:', found.button);
-  // console.log('button info:', info);
-  return info;
+  try {
+    found.button.click();
+    console.log('button.click() executed');
+  } catch (err) {
+    console.error(err);
+  }
+  
 })();
