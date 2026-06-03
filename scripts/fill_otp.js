@@ -3,7 +3,7 @@
 // OTP 输入框在跨域 iframe 内，脚本负责检测，实际填入需 MCP 工具
 (function run() {
   function arr(x){return Array.prototype.slice.call(x||[])}
-  function status(msg,color,id){var b=document.getElementById(id||'hermes-otp-status')||document.body.appendChild(document.createElement('div'));b.id=id||'hermes-otp-status';b.textContent=msg;b.style.cssText='position:fixed;z-index:2147483647;left:16px;right:16px;bottom:16px;padding:12px 14px;border-radius:10px;background:'+(color||'#007aff')+';color:white;font:14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)'}
+  function status(msg){try{console.log('[fill_otp] '+msg)}catch(e){}}
 
   var url=String(location.href||'');
   var code=String(window.__CHECKOUT_HELPER_OTP__||'').replace(/\D/g,'');

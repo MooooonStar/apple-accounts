@@ -4,7 +4,7 @@
 // 脚本负责检测页面状态，MCP 工具负责填入 6 个数字框
 (function run() {
   function arr(x){return Array.prototype.slice.call(x||[])}
-  function status(msg,color,id){var b=document.getElementById('hermes-pin-status')||document.body.appendChild(document.createElement('div'));b.id='hermes-pin-status';b.textContent=msg;b.style.cssText='position:fixed;z-index:2147483647;left:16px;right:16px;bottom:16px;padding:12px 14px;border-radius:10px;background:'+(color||'#007aff')+';color:white;font:14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)'}
+  function status(msg){try{console.log('[fill_pin] '+msg)}catch(e){}}
 
   var url=String(location.href||'');
   var pin=String(window.__CHECKOUT_HELPER_PIN__||'').replace(/\D/g,'');

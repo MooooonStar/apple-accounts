@@ -1,11 +1,7 @@
 (async function run(){
   var maxWait=30000,start=Date.now();
 
-  function status(msg,color){
-    var b=document.getElementById('hermes-register-status')||document.body.appendChild(document.createElement('div'));
-    b.id='hermes-register-status';b.textContent=msg;
-    b.style.cssText='position:fixed;z-index:2147483647;left:16px;right:16px;bottom:16px;padding:12px 14px;border-radius:10px;background:'+(color||'#007aff')+';color:white;font:14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
-  }
+  function status(msg){try{console.log('[register_open_signup] '+msg)}catch(e){}}
 
   function isChatGptPage(){return/chatgpt\.com/i.test(location.href)}
 
@@ -52,10 +48,11 @@
   if(!signupBtn){
     // Maybe the dialog is already open — check
     var dialog=document.querySelector('[role="dialog"]');
-    if(dialog){
+    var emailInput=document.querySelector('input[type="email"]');
+    if(dialog||emailInput){
       window.__HERMES_PAGE_STATE__='reg_email_waiting';
-      status('注册弹窗已打开，请继续','#34c759');
-      return{ok:true,message:'Dialog already open'};
+      status('注册表单已打开，请继续');
+      return{ok:true,message:'Signup form already open'};
     }
     status('未找到 "免费注册" 按钮','#ff3b30');
     return{ok:false,message:'Signup button not found'};
@@ -68,8 +65,9 @@
   function waitForDialog(resolve){
     function checkDialog(){
       var d=document.querySelector('[role="dialog"]');
-      if(d){window.__HERMES_PAGE_STATE__='reg_email_waiting';status('注册弹窗已打开','#34c759');resolve({ok:true,message:'Signup dialog opened'});return}
-      if(Date.now()-start>maxWait){status('等待弹窗超时','#ff3b30');resolve({ok:false,message:'Dialog timeout'});return}
+      var email=document.querySelector('input[type="email"]');
+      if(d||email){window.__HERMES_PAGE_STATE__='reg_email_waiting';status('注册表单已打开');resolve({ok:true,message:'Signup form opened'});return}
+      if(Date.now()-start>maxWait){status('等待注册表单超时');resolve({ok:false,message:'Signup form timeout'});return}
       setTimeout(checkDialog,300)
     }
     checkDialog()

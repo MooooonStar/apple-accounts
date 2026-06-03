@@ -2,7 +2,7 @@
   function arr(x){return Array.prototype.slice.call(x||[])}
   function text(el){return String(el&&(el.innerText||el.textContent||el.value||el.placeholder||el.getAttribute('aria-label')||el.getAttribute('title')||el.name||el.id)||'').replace(/\s+/g,' ').trim()}
   function vis(el){if(!el)return false;try{var r=el.getBoundingClientRect(),s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity!==0&&!!(r.width||r.height||el.getClientRects().length)}catch(e){return false}}
-  function status(msg,color){var b=document.getElementById('hermes-pay-status')||document.body.appendChild(document.createElement('div'));b.id='hermes-pay-status';b.textContent=msg;b.style.cssText='position:fixed;z-index:2147483647;left:16px;right:16px;bottom:16px;padding:12px 14px;border-radius:10px;background:'+(color||'#007aff')+';color:white;font:14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)'}
+  function status(msg){try{console.log('[pay] '+msg)}catch(e){}}
 
   var url=String(location.href||'');
   var bodyText=text(document.body);

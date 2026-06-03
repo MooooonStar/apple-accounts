@@ -10,29 +10,17 @@ const pinInputEl = document.getElementById('pinInput');
 
 // ---- Registration tab elements ----
 const regEmailEl = document.getElementById('regEmail');
-const regNameEl = document.getElementById('regName');
-const regPasswordEl = document.getElementById('regPassword');
-const regPasswordHint = document.getElementById('regPasswordHint');
-const regPasswordGenBtn = document.getElementById('regPasswordGenBtn');
 const regVerifyEl = document.getElementById('regVerify');
+const regVerifyHint = document.getElementById('regVerifyHint');
 
 let pollTimer = null;
 let currentTab = 'register';
+let autoRunInFlight = false;
+let lastAutoKey = '';
+let lastPauseKey = '';
+let lastDetectedState = '';
+let lastKnownTabUrl = '';
 
-// ---- Password generation ----
-function randomPassword() {
-  var chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
-  var s = '';
-  for (var i = 0; i < 16; i++) s += chars[Math.floor(Math.random() * chars.length)];
-  return s;
-}
-
-function updatePasswordDisplay() {
-  if (!regPasswordEl.value) {
-    regPasswordEl.value = randomPassword();
-    regPasswordHint.textContent = '(已生成)';
-  }
-}
 
 // ---- Logging ----
 function log(message) {
@@ -127,21 +115,17 @@ async function injectScriptConfig(tabId, allFrames) {
 // ---- Registration config injection ----
 async function injectRegisterConfig(tabId) {
   const email = String(regEmailEl && regEmailEl.value || '').trim();
-  const name = String(regNameEl && regNameEl.value || '').trim();
-  const password = String(regPasswordEl && regPasswordEl.value || '');
   const verifyCode = String(regVerifyEl && regVerifyEl.value || '').replace(/\D/g, '');
   await chrome.scripting.executeScript({
     target: { tabId },
     world: 'MAIN',
-    args: [email, name, password, verifyCode],
-    func: function (emailValue, nameValue, passwordValue, verifyValue) {
+    args: [email, verifyCode],
+    func: function (emailValue, verifyValue) {
       window.__REGISTER_EMAIL__ = emailValue || '';
-      window.__REGISTER_NAME__ = nameValue || '';
-      window.__REGISTER_PASSWORD__ = passwordValue || '';
       window.__REGISTER_VERIFY_CODE__ = verifyValue || '';
     }
   });
-  return { email, name, password, verifyCode };
+  return { email, verifyCode };
 }
 
 // ---- Input highlights ----
@@ -164,17 +148,21 @@ function updateInputHighlights(state) {
   apply(pinInputEl, state === 'pin_waiting');
   // Registration states
   apply(regEmailEl, state === 'reg_email_waiting');
-  apply(regNameEl, state === 'reg_namepass_waiting' || state === 'reg_name_waiting');
-  apply(regPasswordEl, state === 'reg_namepass_waiting' || state === 'reg_password_waiting');
   apply(regVerifyEl, state === 'reg_verify_waiting');
 }
 
 function clearInputHighlights() {
-  [phoneInputEl, otpInputEl, pinInputEl, regEmailEl, regNameEl, regPasswordEl, regVerifyEl].forEach(function (el) {
+  [phoneInputEl, otpInputEl, pinInputEl, regEmailEl, regVerifyEl].forEach(function (el) {
     if (el) {
       el.classList.remove('input-error', 'input-success');
     }
   });
+}
+
+function resetAutoFlowState() {
+  lastAutoKey = '';
+  lastPauseKey = '';
+  lastDetectedState = '';
 }
 
 // ---- Page state polling ----
@@ -191,8 +179,12 @@ async function pollPageState() {
     if (results) {
       for (var i = 0; i < results.length; i++) {
         var r = results[i] && results[i].result;
-        if (r === 'phone_waiting' || r === 'otp_waiting' || r === 'pin_waiting' ||
-            r === 'reg_email_waiting' || r === 'reg_namepass_waiting' || r === 'reg_verify_waiting') {
+        if (r === 'phone_waiting' || r === 'otp_waiting' || r === 'otp_ready' ||
+            r === 'pin_waiting' || r === 'pin_ready' || r === 'hubungkan_ready' ||
+            r === 'checkout_prefill_waiting' || r === 'pay_ready' ||
+            r === 'reg_email_waiting' || r === 'reg_namepass_waiting' ||
+            r === 'reg_name_waiting' || r === 'reg_verify_waiting' ||
+            r === 'reg_onboarding_waiting') {
           state = r;
           break;
         }
@@ -204,15 +196,16 @@ async function pollPageState() {
         }
       }
     }
+    lastDetectedState = state;
     updateInputHighlights(state);
+    handleAutoState(tab, state).catch(function (error) {
+      log('自动执行失败：' + (error && error.message ? error.message : String(error)));
+    });
   } catch (e) {
-    // tab not available, ignore
   }
 }
 
 function detectPageState() {
-  var s = window.__HERMES_PAGE_STATE__ || '';
-  if (s) return s;
   var url = String(location.href || '');
   var body = String(document.body && document.body.innerText || '');
   var inputs = Array.prototype.slice.call(document.querySelectorAll('input,textarea'));
@@ -223,10 +216,34 @@ function detectPageState() {
   }
 
   function text(el) { return String(el && (el.innerText || el.textContent || el.value || el.placeholder || el.getAttribute('aria-label') || el.getAttribute('title') || el.name || el.id) || '').replace(/\s+/g, ' ').trim(); }
+  function hasVisibleButton(pattern) {
+    return Array.prototype.slice.call(document.querySelectorAll('button,[role="button"]')).filter(vis).some(function (button) {
+      return pattern.test(text(button));
+    });
+  }
+
+  // URL-derived states must win over stale page variables left by SPA navigations.
+  if (/auth\.openai\.com\/about-you/i.test(url)) return 'reg_name_waiting';
+  if (/auth\.openai\.com\/email-verification/i.test(url)) {
+    var verifyInputsForUrl = inputs.filter(vis).filter(function (el) { return !el.disabled && !el.readOnly && el.type !== 'hidden'; });
+    var hasEmptyVerifyInput = verifyInputsForUrl.some(function (el) {
+      var h = [el.name, el.id, el.placeholder, el.getAttribute('aria-label') || '', el.autocomplete].join(' ').toLowerCase();
+      return /code|otp|verify|confirm|验证码/i.test(h) && !el.value;
+    });
+    if (hasEmptyVerifyInput) return 'reg_verify_waiting';
+  }
+
+  var s = window.__HERMES_PAGE_STATE__ || '';
+  if (s) return s;
 
   // ChatGPT signup detection
   if (/chatgpt\.com/i.test(url) || /chat\.openai\.com/i.test(url) || /auth\.openai\.com/i.test(url)) {
-    var dialog = document.querySelector('[role="dialog"]');
+    var dialogs = Array.prototype.slice.call(document.querySelectorAll('[role="dialog"]')).filter(vis);
+    var dialog = dialogs.find(function (el) {
+      var dialogText = text(el);
+      return el.querySelector('input[type="email"]') ||
+        /登录或注册|Log in or sign up|Sign up|注册|Continue|继续|Skip|跳过|Next|下一步|Get started|开始|ready|准备就绪/i.test(dialogText);
+    }) || dialogs[0];
     var root = dialog || document.body;
 
     // auth.openai.com/email-verification — full page
@@ -247,8 +264,8 @@ function detectPageState() {
       // If no code input and no digits, maybe email just sent — show waiting
       var bodyText = text(document.body);
       if (/verify|check.*email|sent.*code|verification/i.test(bodyText)) return 'reg_verify_waiting';
-      // If there's a password input, it's the name+password page
       if (root.querySelector('input[type="password"]')) return 'reg_namepass_waiting';
+      if (/about-you/i.test(url)) return 'reg_name_waiting';
     }
 
     if (dialog) {
@@ -277,7 +294,19 @@ function detectPageState() {
         return (ml === 1 || sz === 1) && !el.value;
       });
       if (digitInputs.length >= 4) return 'reg_verify_waiting';
+      if (/what.*bring.*you|促使|为什么.*使用|有问题|question|ask|准备就绪|ready|all set|好的|开始|let.*go|get.*started|入门技巧|Continue|继续|Skip|跳过|Next|下一步/i.test(text(dialog))) {
+        return 'reg_onboarding_waiting';
+      }
     }
+    if (hasVisibleButton(/^(跳过|Skip)$/i) ||
+        (hasVisibleButton(/^(继续|Continue|下一步|Next|好的|开始|Let.*go|Get.*started|Start)$/i) &&
+        /what.*bring.*you|促使|为什么.*使用|有问题|question|ask|准备就绪|你已准备就绪|ready|all set|入门技巧|onboarding|welcome|欢迎|tell.*us|about you|介绍|选择|个性化|体验|开始使用|了解|敏感信息|隐私政策|条款/i.test(body))) {
+      return 'reg_onboarding_waiting';
+    }
+  }
+
+  if (/pay\.openai\.com/i.test(url)) {
+    if (/subscribe|payment method|billing|GoPay|terms/i.test(body)) return 'checkout_prefill_waiting';
   }
 
   // Payment: Midtrans linking (phone detection)
@@ -288,6 +317,18 @@ function detectPageState() {
       return /phone|mobile|tel|msisdn|nomor|ponsel/i.test(all);
     });
     if (phoneFields.length > 0) return 'phone_waiting';
+    var linkingIframes = Array.prototype.slice.call(document.querySelectorAll('iframe'));
+    if (linkingIframes.some(function (frame) { return /merchants-gws-app\.gopayapi\.com\/(app\/authorize|linking\/consent)/i.test(frame.src || ''); })) {
+      return 'hubungkan_ready';
+    }
+  }
+  if (/merchants-gws-app\.gopayapi\.com\/(app\/authorize|linking\/consent)/i.test(url)) {
+    return 'hubungkan_ready';
+  }
+  if (/app\.midtrans\.com\/snap\//i.test(url)) {
+    var frames = Array.prototype.slice.call(document.querySelectorAll('iframe'));
+    if (frames.some(function (frame) { return /merchants-gws-app\.gopayapi\.com\/linking\/otp/i.test(frame.src || ''); })) return 'otp_waiting';
+    if (frames.some(function (frame) { return /pin-web-client\.gopayapi\.com\/auth\/pin\/verify/i.test(frame.src || ''); })) return 'pin_waiting';
   }
   if (/merchants-gws-app\.gopayapi\.com\/linking\/otp/i.test(url)) {
     return 'otp_waiting';
@@ -313,11 +354,158 @@ function stopStatePolling() {
   }
 }
 
+function resultFromExecution(results) {
+  return results && (
+    results.map(function (item) { return item && item.result; }).find(function (item) { return item && item.ok; }) ||
+    results.map(function (item) { return item && item.result; }).find(function (item) { return item && item.message; }) ||
+    results[0] && results[0].result
+  );
+}
+
+async function executeHelperScript(tabId, scriptPath, allFrames) {
+  const results = await chrome.scripting.executeScript({
+    target: allFrames ? { tabId, allFrames: true } : { tabId },
+    files: [scriptPath],
+    world: 'MAIN'
+  });
+  return resultFromExecution(results);
+}
+
+function hasRegistrationCode() {
+  return !!String(regVerifyEl && regVerifyEl.value || '').replace(/\D/g, '');
+}
+
+function hasOtp() {
+  return normalizeOtp(otpInputEl && otpInputEl.value).length >= 4;
+}
+
+function hasPin() {
+  return normalizePin(pinInputEl && pinInputEl.value).length === 6;
+}
+
+function shouldPauseForInput(state) {
+  if (state === 'reg_verify_waiting') return !hasRegistrationCode();
+  if (state === 'otp_waiting') return !hasOtp();
+  if (state === 'pin_waiting') return !hasPin();
+  return false;
+}
+
+function scriptForAutoState(state) {
+  if (state === 'reg_email_waiting') return { path: 'scripts/register_fill_email.js', allFrames: false, kind: 'register' };
+  if (state === 'reg_verify_waiting') return { path: 'scripts/register_fill_verify.js', allFrames: false, kind: 'register' };
+  if (state === 'reg_namepass_waiting' || state === 'reg_name_waiting') return { path: 'scripts/register_fill_about_you.js', allFrames: false, kind: 'register' };
+  if (state === 'reg_onboarding_waiting') return { path: 'scripts/register_continue_onboarding.js', allFrames: false, kind: 'register' };
+  if (state === 'checkout_prefill_waiting') return { path: 'scripts/chrome_checkout_prefill.js', allFrames: false, kind: 'payment' };
+  if (state === 'phone_waiting') return { path: 'scripts/fill_phone_after_subscribe.js', allFrames: false, kind: 'payment' };
+  if (state === 'hubungkan_ready') return { path: 'scripts/link.js', allFrames: true, kind: 'payment' };
+  if (state === 'otp_waiting' || state === 'otp_ready') return { path: 'scripts/fill_otp.js', allFrames: true, kind: 'payment' };
+  if (state === 'pin_waiting' || state === 'pin_ready') return { path: 'scripts/fill_pin.js', allFrames: true, kind: 'payment' };
+  return null;
+}
+
+async function injectConfigForAuto(tabId, descriptor) {
+  if (descriptor.kind === 'register') return injectRegisterConfig(tabId);
+  return injectScriptConfig(tabId, descriptor.allFrames);
+}
+
+async function handleAutoState(tab, state) {
+  if (!state || autoRunInFlight) return;
+
+  if (state === 'pay_ready') {
+    var payKey = tab.id + ':pay_ready';
+    if (lastPauseKey !== payKey) {
+      lastPauseKey = payKey;
+      log('已到 Pay now 页面，等待人工确认。');
+    }
+    return;
+  }
+
+  var descriptor = scriptForAutoState(state);
+  if (!descriptor) return;
+
+  var inputKey = [
+    state,
+    String(regVerifyEl && regVerifyEl.value || ''),
+    normalizeOtp(otpInputEl && otpInputEl.value),
+    normalizePin(pinInputEl && pinInputEl.value)
+  ].join(':');
+  var autoKey = tab.id + ':' + descriptor.path + ':' + inputKey;
+  var pauseKey = tab.id + ':' + state + ':' + inputKey;
+
+  if (shouldPauseForInput(state)) {
+    if (lastPauseKey !== pauseKey) {
+      lastPauseKey = pauseKey;
+      if (state === 'reg_verify_waiting') log('已到邮箱验证码页，等待你填写验证码。');
+      if (state === 'otp_waiting') log('已到 GoPay OTP 页，等待你填写验证码。');
+      if (state === 'pin_waiting') log('已到 PIN 页，等待你填写 6 位 PIN。');
+    }
+    return;
+  }
+
+  if (lastAutoKey === autoKey) return;
+  lastAutoKey = autoKey;
+  autoRunInFlight = true;
+  try {
+    await injectConfigForAuto(tab.id, descriptor);
+    log('自动继续：' + state + ' -> ' + descriptor.path);
+    const result = await executeHelperScript(tab.id, descriptor.path, descriptor.allFrames);
+    if (result && result.message) log(result.message);
+  } finally {
+    autoRunInFlight = false;
+    setTimeout(function () { pollPageState().catch(function () {}); }, 1200);
+  }
+}
+
 // ---- Script execution ----
+async function ensureChatGptTab() {
+  const tabs = await chrome.tabs.query({});
+  const existing = tabs.find(function (t) {
+    return t.url && (/chatgpt\.com/.test(t.url) || /auth\.openai\.com/.test(t.url));
+  });
+  if (existing) {
+    await chrome.tabs.update(existing.id, { active: true });
+    return existing;
+  }
+  const tab = await chrome.tabs.create({ url: 'https://chatgpt.com', active: true });
+  await new Promise(function (resolve) { setTimeout(resolve, 3000); });
+  return tab;
+}
+
 async function runScriptFile(scriptPath, button) {
   clearLog();
   clearInputHighlights();
   log(`正在执行：${scriptPath}`);
+
+  if (scriptPath === 'scripts/register_open_signup.js' || scriptPath === 'scripts/register_full_auto.js') {
+    log('正在打开 ChatGPT 页面...');
+    button.disabled = true;
+    try {
+      const chatTab = await ensureChatGptTab();
+      if (!chatTab || !chatTab.id) {
+        log('执行失败：未能获取 ChatGPT 标签页');
+        return;
+      }
+      await new Promise(function (resolve) { setTimeout(resolve, 2000); });
+      const config = await injectRegisterConfig(chatTab.id);
+      if (config.email) log(`邮箱：${config.email}`);
+      if (config.verifyCode) log(`验证码：${config.verifyCode}`);
+      const result = await executeHelperScript(chatTab.id, scriptPath, false);
+      if (result && result.ok === false) {
+        log(`执行未完成：${scriptPath}\n${result.message || '脚本返回失败'}`);
+      } else if (result && result.message) {
+        log(`已完成：${scriptPath}\n${result.message}`);
+      } else {
+        log(`已执行：${scriptPath}`);
+      }
+      startStatePolling();
+    } catch (error) {
+      log(`执行失败：${scriptPath}\n${error && error.message ? error.message : String(error)}`);
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
+
   const tab = await getActiveTab();
   assertRunnableTab(tab);
 
@@ -328,8 +516,6 @@ async function runScriptFile(scriptPath, button) {
     if (currentTab === 'register') {
       const config = await injectRegisterConfig(tab.id);
       if (config.email) log(`邮箱：${config.email}`);
-      if (config.name) log(`姓名：${config.name}`);
-      if (config.password) log(`密码：${config.password.substring(0, 3)}****`);
       if (config.verifyCode) log(`验证码：${config.verifyCode}`);
     } else {
       const config = await injectScriptConfig(tab.id, shouldRunAllFrames);
@@ -338,19 +524,7 @@ async function runScriptFile(scriptPath, button) {
       if (config.pin) log(`PIN：${config.pin}`);
     }
 
-    const target = shouldRunAllFrames
-      ? { tabId: tab.id, allFrames: true }
-      : { tabId: tab.id };
-    const results = await chrome.scripting.executeScript({
-      target,
-      files: [scriptPath],
-      world: 'MAIN'
-    });
-    const result = results && (
-      results.map(function (item) { return item && item.result; }).find(function (item) { return item && item.ok; }) ||
-      results.map(function (item) { return item && item.result; }).find(function (item) { return item && item.message; }) ||
-      results[0] && results[0].result
-    );
+    const result = await executeHelperScript(tab.id, scriptPath, shouldRunAllFrames);
     if (result && result.ok === false) {
       log(`执行未完成：${scriptPath}\n${result.message || '脚本返回失败'}`);
     } else if (result && result.message) {
@@ -391,19 +565,12 @@ generateCheckoutButton.addEventListener('click', function () {
     } else {
       this.classList.remove('input-success');
     }
+    pollPageState().catch(function () {});
   });
 });
 
-// Registration: password generator
-updatePasswordDisplay();
-regPasswordGenBtn.addEventListener('click', function () {
-  regPasswordEl.value = randomPassword();
-  regPasswordHint.textContent = '(已重新生成)';
-  regPasswordEl.classList.remove('input-success');
-});
-
 // Registration: input highlights
-[regEmailEl, regNameEl, regPasswordEl, regVerifyEl].forEach(function (el) {
+[regEmailEl, regVerifyEl].forEach(function (el) {
   if (!el) return;
   el.addEventListener('input', function () {
     if (this.value.trim()) {
@@ -412,6 +579,7 @@ regPasswordGenBtn.addEventListener('click', function () {
     } else {
       this.classList.remove('input-success');
     }
+    pollPageState().catch(function () {});
   });
 });
 
@@ -424,12 +592,27 @@ document.querySelectorAll('button[data-script]').forEach(function (button) {
 
 // ---- Tab lifecycle ----
 chrome.tabs.onActivated.addListener(function () {
-  refreshTabInfo().catch(function () {});
+  resetAutoFlowState();
+  refreshTabInfo().then(async function () {
+    const tab = await getActiveTab();
+    lastKnownTabUrl = tab && tab.url || '';
+  }).catch(function () {});
+  setTimeout(function () { pollPageState().catch(function () {}); }, 200);
 });
 
 chrome.tabs.onUpdated.addListener(function (tabId, changeInfo) {
   if (changeInfo.url || changeInfo.status === 'complete') {
-    refreshTabInfo().catch(function () {});
+    if (changeInfo.url && changeInfo.url !== lastKnownTabUrl) {
+      lastKnownTabUrl = changeInfo.url;
+      resetAutoFlowState();
+      refreshTabInfo().catch(function () {});
+      setTimeout(function () { pollPageState().catch(function () {}); }, 150);
+    } else if (changeInfo.status === 'complete') {
+      refreshTabInfo().catch(function () {});
+      setTimeout(function () { pollPageState().catch(function () {}); }, 250);
+    } else {
+      refreshTabInfo().catch(function () {});
+    }
   }
 });
 
@@ -437,5 +620,10 @@ refreshTabInfo().catch(function (error) {
   tabUrlEl.textContent = '读取失败';
   log(error && error.message ? error.message : String(error));
 });
+
+getActiveTab().then(function (tab) {
+  lastKnownTabUrl = tab && tab.url || '';
+  return pollPageState();
+}).catch(function () {});
 
 startStatePolling();

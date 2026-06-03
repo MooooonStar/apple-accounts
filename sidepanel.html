@@ -29,38 +29,39 @@
         <label class="label" for="regEmail">邮箱</label>
         <input id="regEmail" class="text-input" type="email" value="context@edu.onmycode.shop">
 
-        <label class="label" for="regName">姓名</label>
-        <input id="regName" class="text-input" value="Budi Pratama">
-
-        <label class="label" for="regPassword">密码 <span class="label-hint" id="regPasswordHint">(已生成)</span></label>
-        <div class="password-row">
-          <input id="regPassword" class="text-input" type="text" readonly>
-          <button id="regPasswordGenBtn" class="small-btn" title="生成新密码">⟳</button>
-        </div>
-
-        <label class="label" for="regVerify">验证码</label>
+        <label class="label" for="regVerify">验证码 <span class="label-hint" id="regVerifyHint">(收到验证码后填入)</span></label>
         <input id="regVerify" class="text-input" type="text" inputmode="numeric" placeholder="查收邮箱后输入验证码">
       </div>
 
       <div class="buttons">
+        <button data-script="scripts/register_full_auto.js">
+          <span class="title">一键自动注册</span>
+          <span class="desc">自动走完整注册流程；到邮箱验证码暂停，填入验证码后继续。</span>
+        </button>
+
         <button data-script="scripts/register_open_signup.js">
-          <span class="title">0. 打开 ChatGPT + 点击注册</span>
-          <span class="desc">打开 chatgpt.com，点击 "免费注册" 按钮</span>
+          <span class="title">0. 打开注册页</span>
+          <span class="desc">打开/定位 ChatGPT 注册入口，点击免费注册。</span>
         </button>
 
         <button data-script="scripts/register_fill_email.js">
-          <span class="title">1. 预填邮箱</span>
-          <span class="desc">在注册弹窗中填入 context@edu.onmycode.shop</span>
-        </button>
-
-        <button data-script="scripts/register_fill_name_password.js">
-          <span class="title">2. 预填姓名和密码</span>
-          <span class="desc">填入姓名和随机密码</span>
+          <span class="title">1. 填写邮箱</span>
+          <span class="desc">填写邮箱并点击继续，进入邮箱验证码页。</span>
         </button>
 
         <button data-script="scripts/register_fill_verify.js">
-          <span class="title">3. 填写验证码</span>
-          <span class="desc">在 auth.openai.com/email-verification 填入邮箱验证码</span>
+          <span class="title">2. 填写验证码</span>
+          <span class="desc">填写邮箱验证码并点击继续。</span>
+        </button>
+
+        <button data-script="scripts/register_fill_about_you.js">
+          <span class="title">3. 填写姓名和年龄</span>
+          <span class="desc">填写全名、年龄，并点击完成帐户创建。</span>
+        </button>
+
+        <button data-script="scripts/register_continue_onboarding.js">
+          <span class="title">4. 继续/跳过引导</span>
+          <span class="desc">处理注册后的继续、跳过、开始等引导页面。</span>
         </button>
       </div>
     </section>
@@ -99,7 +100,7 @@
 
         <button data-script="scripts/wait_and_select_sms.js" data-all-frames="true">
           <span class="title">4. 等待 OTP（WhatsApp）</span>
-          <span class="desc">检测 OTP 页面，标红输入框。查收 WhatsApp 验证码后在侧边栏填写。</span>
+          <span class="desc">检测 OTP 页面并暂停；查收验证码后在侧边栏填写，会自动继续。</span>
         </button>
 
         <button data-script="scripts/fill_otp.js" data-all-frames="true">
@@ -109,7 +110,7 @@
 
         <button data-script="scripts/fill_pin.js" data-all-frames="true">
           <span class="title">6. 填写 PIN</span>
-          <span class="desc">在 GoPay PIN 页面填写侧边栏输入的 6 位 PIN。</span>
+          <span class="desc">到 PIN 页面后暂停；输入 6 位 PIN 后自动继续填写。</span>
         </button>
 
         <button data-script="scripts/pay.js" data-all-frames="true">
