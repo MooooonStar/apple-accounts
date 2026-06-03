@@ -1,6 +1,5 @@
 // fill_phone_after_subscribe.js
-// 在点击 Subscribe 后的新页面填写自动生成的印尼手机号，并选中/高亮 Link and pay 按钮。
-// 不自动点击继续/支付/确认按钮。
+// 在点击 Subscribe 后的新页面填写自动生成的印尼手机号，并自动点击 Link and pay 按钮。
 (function run(){
   function pick(list){return list[Math.floor(Math.random()*list.length)]}
   function randomInt(min,max){return Math.floor(Math.random()*(max-min+1))+min}
@@ -28,15 +27,14 @@
     if(!btn){ console.warn('没有找到 Link and pay 按钮'); return false; }
     try{ btn.scrollIntoView({block:'center',inline:'center'}); }catch(e){}
     try{ btn.focus(); }catch(e2){}
-    btn.style.outline='5px solid #ff3b30';
-    btn.style.outlineOffset='5px';
-    btn.style.boxShadow='0 0 0 10px rgba(255,59,48,0.25)';
+
+    try{ btn.click(); }catch(e3){}
     return true;
   }
   var inputs=[].slice.call(document.querySelectorAll('input')).sort(function(a,b){return score(b)-score(a)}); var el=inputs[0];
   if(!el||score(el)<=0){ console.warn('没有找到可见手机号输入框'); return; }
+  window.__HERMES_PAGE_STATE__='phone_ready';
   el.scrollIntoView({block:'center',inline:'center'}); el.focus(); setVal(el,''); setVal(el,PHONE); el.blur();
-  el.style.outline='4px solid #34c759'; el.style.outlineOffset='4px';
   setTimeout(function(){
     var button=findLinkAndPayButton();
     var selected=selectButton(button);

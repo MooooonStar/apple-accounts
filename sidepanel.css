@@ -66,10 +66,80 @@ p {
   color: #777;
 }
 
+.label-hint {
+  font-weight: 400;
+  color: #999;
+}
+
 .url {
   font-size: 12px;
   word-break: break-all;
   line-height: 1.35;
+}
+
+/* Tab bar */
+.tab-bar {
+  display: flex;
+  gap: 0;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+}
+
+.tab-btn {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #888;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: none;
+}
+
+.tab-btn.active {
+  background: rgba(0, 122, 255, 0.12);
+  color: #007aff;
+}
+
+.tab-btn:hover:not(.active) {
+  background: rgba(128, 128, 128, 0.08);
+}
+
+/* Password row */
+.password-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.password-row .text-input {
+  margin-bottom: 0;
+  flex: 1;
+  font-family: "SF Mono", Monaco, "Cascadia Code", monospace;
+  letter-spacing: 0.5px;
+}
+
+.small-btn {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(128, 128, 128, 0.06);
+  color: CanvasText;
+  cursor: pointer;
+}
+
+.small-btn:hover {
+  background: rgba(0, 122, 255, 0.12);
 }
 
 .buttons {
@@ -125,4 +195,27 @@ pre {
   line-height: 1.4;
   max-height: 180px;
   overflow: auto;
+}
+
+/* Input state colors */
+.text-input.input-error {
+  border-color: #ff3b30 !important;
+  animation: pulse-red 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-red {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.25); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 59, 48, 0.4); }
+}
+
+.text-input.input-success {
+  border-color: #34c759 !important;
+}
+
+body.dark .text-input.input-error {
+  border-color: #ff453a !important;
+}
+
+body.dark .text-input.input-success {
+  border-color: #30d158 !important;
 }

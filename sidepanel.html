@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Checkout Helper</title>
+  <title>ChatGPT Helper</title>
   <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
   <main>
     <header>
-      <h1>Checkout Helper</h1>
+      <h1>ChatGPT Helper</h1>
       <p>在当前标签页执行脚本。</p>
     </header>
 
@@ -18,38 +18,110 @@
       <div id="tabUrl" class="url">读取中...</div>
     </section>
 
-    <section class="config-card">
-      <label class="label" for="phoneInput">手机号</label>
-      <input id="phoneInput" class="text-input" type="tel" inputmode="numeric" placeholder="例如 85133155640">
-      <label class="label" for="otpInput">验证码</label>
-      <input id="otpInput" class="text-input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="输入后按 Enter 预填">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="register">注册</button>
+      <button class="tab-btn" data-tab="payment">支付</button>
+    </div>
+
+    <!-- ============ 注册 Tab ============ -->
+    <section class="tab-content" id="tab-register">
+      <div class="config-card">
+        <label class="label" for="regEmail">邮箱</label>
+        <input id="regEmail" class="text-input" type="email" value="context@edu.onmycode.shop">
+
+        <label class="label" for="regName">姓名</label>
+        <input id="regName" class="text-input" value="Budi Pratama">
+
+        <label class="label" for="regPassword">密码 <span class="label-hint" id="regPasswordHint">(已生成)</span></label>
+        <div class="password-row">
+          <input id="regPassword" class="text-input" type="text" readonly>
+          <button id="regPasswordGenBtn" class="small-btn" title="生成新密码">⟳</button>
+        </div>
+
+        <label class="label" for="regVerify">验证码</label>
+        <input id="regVerify" class="text-input" type="text" inputmode="numeric" placeholder="查收邮箱后输入验证码">
+      </div>
+
+      <div class="buttons">
+        <button data-script="scripts/register_open_signup.js">
+          <span class="title">0. 打开 ChatGPT + 点击注册</span>
+          <span class="desc">打开 chatgpt.com，点击 "免费注册" 按钮</span>
+        </button>
+
+        <button data-script="scripts/register_fill_email.js">
+          <span class="title">1. 预填邮箱</span>
+          <span class="desc">在注册弹窗中填入 context@edu.onmycode.shop</span>
+        </button>
+
+        <button data-script="scripts/register_fill_name_password.js">
+          <span class="title">2. 预填姓名和密码</span>
+          <span class="desc">填入姓名和随机密码</span>
+        </button>
+
+        <button data-script="scripts/register_fill_verify.js">
+          <span class="title">3. 填写验证码</span>
+          <span class="desc">在 auth.openai.com/email-verification 填入邮箱验证码</span>
+        </button>
+      </div>
     </section>
 
-    <section class="buttons">
-      <button id="generateCheckoutButton">
-        <span class="title">0. 生成 Checkout Link</span>
-        <span class="desc">打开 ChatGPT session，读取 accessToken，调用 checkout API，并打开生成链接。</span>
-      </button>
+    <!-- ============ 支付 Tab ============ -->
+    <section class="tab-content" id="tab-payment" style="display:none">
+      <div class="config-card">
+        <label class="label" for="phoneInput">手机号</label>
+        <input id="phoneInput" class="text-input" type="tel" inputmode="numeric" placeholder="例如 85133155640">
+        <label class="label" for="otpInput">验证码</label>
+        <input id="otpInput" class="text-input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码">
+        <label class="label" for="pinInput">PIN</label>
+        <input id="pinInput" class="text-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字 PIN">
+      </div>
 
-      <button data-script="scripts/chrome_checkout_prefill.js">
-        <span class="title">1. 预填 GoPay 账单</span>
-        <span class="desc">选择 GoPay，填写账单信息，高亮条款和 Subscribe。</span>
-      </button>
+      <div class="buttons">
+        <button id="generateCheckoutButton">
+          <span class="title">0. 生成 Checkout Link</span>
+          <span class="desc">打开 ChatGPT session，读取 accessToken，调用 checkout API，并打开生成链接。</span>
+        </button>
 
-      <button data-script="scripts/fill_phone_after_subscribe.js">
-        <span class="title">2. 填写跳转页手机号</span>
-        <span class="desc">在 Subscribe 后页面填写侧边栏手机号；留空则自动生成。</span>
-      </button>
+        <button data-script="scripts/chrome_checkout_prefill.js">
+          <span class="title">1. 预填 GoPay 账单</span>
+          <span class="desc">选择 GoPay，填写账单信息，高亮条款和 Subscribe。</span>
+        </button>
 
-      <button data-script="scripts/link.js" data-all-frames="true">
-        <span class="title">3. 高亮 Link 按钮</span>
-        <span class="desc">定位 Midtrans/GoPay linking 页面里的 Link and pay 或 Hubungkan 按钮。</span>
-      </button>
+        <button data-script="scripts/fill_phone_after_subscribe.js">
+          <span class="title">2. 填写跳转页手机号</span>
+          <span class="desc">在 Subscribe 后页面填写侧边栏手机号；留空则自动生成。</span>
+        </button>
 
-      <button data-script="scripts/wait_and_select_sms.js" data-all-frames="true">
-        <span class="title">4. 等待并选择 SMS</span>
-        <span class="desc">等待 SMS 选项可用后选择发送短信验证码。</span>
-      </button>
+        <button data-script="scripts/link.js" data-all-frames="true">
+          <span class="title">3. 高亮并点击 Link 按钮</span>
+          <span class="desc">定位 Midtrans/GoPay linking 页面里的 Link and pay 或 Hubungkan 按钮，高亮后自动点击。</span>
+        </button>
+
+        <button data-script="scripts/wait_and_select_sms.js" data-all-frames="true">
+          <span class="title">4. 等待 OTP（WhatsApp）</span>
+          <span class="desc">检测 OTP 页面，标红输入框。查收 WhatsApp 验证码后在侧边栏填写。</span>
+        </button>
+
+        <button data-script="scripts/fill_otp.js" data-all-frames="true">
+          <span class="title">5. 填写验证码</span>
+          <span class="desc">在 GoPay OTP 页面填写侧边栏输入的验证码。</span>
+        </button>
+
+        <button data-script="scripts/fill_pin.js" data-all-frames="true">
+          <span class="title">6. 填写 PIN</span>
+          <span class="desc">在 GoPay PIN 页面填写侧边栏输入的 6 位 PIN。</span>
+        </button>
+
+        <button data-script="scripts/pay.js" data-all-frames="true">
+          <span class="title">7. 确认并支付 (Pay now)</span>
+          <span class="desc">检测支付确认页，高亮 Pay now 按钮。</span>
+        </button>
+
+        <button data-script="scripts/pay_retry.js">
+          <span class="title">8. 支付失败重试</span>
+          <span class="desc">检测 "Failed to proceed" 错误页，自动点击 "Return to merchant" 返回。</span>
+        </button>
+      </div>
     </section>
 
     <section class="log-card">

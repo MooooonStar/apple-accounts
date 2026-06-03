@@ -138,13 +138,6 @@
     el.style.cssText = 'position:fixed;z-index:2147483647;left:16px;right:16px;bottom:16px;padding:12px 14px;border-radius:10px;background:' +
       (color || '#007aff') + ';color:white;font:14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)';
   }
-  function mark(el, message) {
-    if (!el) return;
-    try { el.scrollIntoView({ block: 'center', inline: 'center' }); } catch (error) {}
-    el.style.outline = '4px solid #ff3b30';
-    el.style.outlineOffset = '4px';
-    console.log(message, el);
-  }
   function nearestClickable(el) {
     var cur = el;
     while (cur && cur !== document.body) {

@@ -144,28 +144,6 @@
 
     try { el.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { try { el.scrollIntoView(); } catch (_) {} }
     try { el.focus(); } catch (e2) {}
-
-    try {
-      el.style.outline = '5px solid #ff3b30';
-      el.style.outlineOffset = '5px';
-      el.style.boxShadow = '0 0 0 10px rgba(255,59,48,0.25)';
-    } catch (e3) {}
-
-    var banner = document.createElement('div');
-    banner.setAttribute('data-hermes-link-pay-marker', '1');
-    banner.textContent = '已定位实际按钮 “Link and pay”。请你本人手动点击。';
-    banner.style.position = 'fixed';
-    banner.style.zIndex = '2147483647';
-    banner.style.left = '16px';
-    banner.style.right = '16px';
-    banner.style.bottom = '16px';
-    banner.style.padding = '12px 14px';
-    banner.style.borderRadius = '10px';
-    banner.style.background = '#ff3b30';
-    banner.style.color = 'white';
-    banner.style.font = '14px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
-    banner.style.boxShadow = '0 6px 24px rgba(0,0,0,0.25)';
-    document.body.appendChild(banner);
   }
 
   var found = findActualLinkAndPayButton();

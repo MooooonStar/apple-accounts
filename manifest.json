@@ -13,8 +13,10 @@
     "https://pay.openai.com/*",
     "https://app.midtrans.com/*",
     "https://merchants-gws-app.gopayapi.com/*",
+    "https://pin-web-client.gopayapi.com/*",
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
+    "https://auth.openai.com/*",
     "https://cha.nerver.cc/*"
   ],
   "action": {

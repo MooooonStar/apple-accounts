@@ -1,0 +1,123 @@
+uid=63_0 RootWebArea "SNAP - Midtrans" url="https://app.midtrans.com/snap/v4/redirection/027f544b-aed6-4e8e-ba73-a4d6f11ddadd#/gopay-tokenization/linking"
+  uid=66_0 ignored
+    uid=66_1 generic
+      uid=66_2 generic
+        uid=66_3 generic
+          uid=66_4 ignored
+            uid=66_5 generic
+              uid=66_6 ignored
+                uid=64_0 image "appbar-logo" url="https://snap-assets.al-pc-id-p.cdn.gtflabs.io/snap/v4/assets/gopay_text-dc3792bc8e707693e71dad3d2215258e7595f2143a7bba74070537d2eef1cdfe.svg"
+            uid=66_7 ignored
+              uid=66_8 ignored
+                uid=66_9 ignored
+                  uid=64_1 image "merchant-icon" url="https://snap-assets.al-pc-id-p.cdn.gtflabs.io/snap/v4/assets/merchant-2332776c005a5a5e68079df03dc18e230e208b08f3c3efda6510048a366cc9da.svg"
+                  uid=66_10 generic
+                    uid=64_2 image "link-icon" url="https://snap-assets.al-pc-id-p.cdn.gtflabs.io/snap/v4/assets/link-229af0691fa89fc8ab64d31402c2fc1948865d9797af133d8f4c57f056f17373.svg"
+                  uid=64_3 image "gopay-logo" url="https://snap-assets.al-pc-id-p.cdn.gtflabs.io/snap/v4/assets/gopay-54a920655c809232af3d38437181f5aa1e439186b6630aa5fe585862aba0a726.svg"
+                uid=66_11 ignored
+                  uid=66_12 ignored
+                    uid=64_4 StaticText "Link GoPay account with OpenAI LLC to complete payment"
+                      uid=66_13 InlineTextBox "Link GoPay account with OpenAI LLC to "
+                      uid=66_13 InlineTextBox "complete payment"
+                uid=66_14 ignored
+                  uid=64_5 heading "Once linked, you can enjoy faster checkouts without switching apps." level="4"
+                    uid=66_15 StaticText "Once linked, you can enjoy faster checkouts without switching apps."
+                      uid=66_13 InlineTextBox "Once linked, you can enjoy faster checkouts without "
+                      uid=66_13 InlineTextBox "switching apps."
+                uid=66_16 ignored
+                  uid=66_17 ignored
+                    uid=66_18 generic
+                      uid=64_6 StaticText "Phone number"
+                        uid=66_13 InlineTextBox "Phone number"
+                      uid=64_7 StaticText ":"
+                        uid=66_13 InlineTextBox ":"
+                    uid=66_19 generic
+                      uid=66_20 generic
+                        uid=64_8 image "country-flag" url="https://flagcdn.com/id.svg"
+                        uid=66_21 generic
+                          uid=64_9 StaticText "+62"
+                            uid=66_13 InlineTextBox "+62"
+                      uid=66_22 ignored
+                        uid=64_10 textbox value="83194203092"
+                          uid=66_23 generic
+                            uid=66_24 StaticText "83194203092"
+                              uid=66_13 InlineTextBox "83194203092"
+                      uid=66_25 ignored
+                      uid=66_26 ignored
+                      uid=66_27 ignored
+              uid=66_28 ignored
+                uid=66_29 ignored
+                  uid=64_11 button "Link and pay" focusable focused
+                    uid=66_30 StaticText "Link and pay"
+                      uid=66_13 InlineTextBox "Link and pay"
+          uid=65_0 Iframe "3ds-iframe"
+            uid=65_1 RootWebArea "GoPay" url="https://merchants-gws-app.gopayapi.com/linking/consent?reference=174cade2-0255-4532-bc01-21f178e36b8f&target=gwc"
+              uid=66_31 ignored
+                uid=66_32 ignored
+                  uid=66_33 generic
+                    uid=66_34 ignored
+                      uid=66_35 ignored
+                        uid=66_36 generic
+                          uid=66_37 ignored
+                            uid=66_38 ignored
+                              uid=66_39 ignored
+                                uid=66_40 ignored
+                                  uid=66_41 ignored
+                                    uid=66_42 image "linking" url="https://i.gojekapi.com/darkroom/gopay-checkout/v2/images/public/openaillc.png"
+                                uid=66_43 ignored
+                                  uid=66_44 image "linking" url="https://gwc.gopayapi.com/static/media/user-consent-link.7cebcede7066e45e792a039a22477ea3.svg"
+                                uid=66_45 ignored
+                                  uid=66_46 ignored
+                                    uid=66_47 image "linking" url="https://gwc.gopayapi.com/static/media/gopay-icon.276f0a990ccb98f05b0322505ff3e84c.svg"
+                              uid=66_48 paragraph
+                                uid=66_49 StaticText "Nomor ini bakal dipake buat hubungin GoPay-mu:"
+                                  uid=66_50 InlineTextBox "Nomor ini bakal dipake buat hubungin GoPay-mu:"
+                              uid=66_51 ignored
+                                uid=66_52 ignored
+                                  uid=66_53 image "linking" url="https://gwc.gopayapi.com/static/media/ic-call-circled.84d2339dfd127600e2249d881f3d1d83.svg"
+                                uid=66_54 paragraph
+                                  uid=66_55 StaticText "+62xxxxxxx3092"
+                                    uid=66_50 InlineTextBox "+62xxxxxxx3092"
+                            uid=66_56 heading "Hubungkan GoPay ke OpenAI LLC" level="3"
+                              uid=66_57 StaticText "Hubungkan GoPay ke OpenAI LLC"
+                                uid=66_50 InlineTextBox "Hubungkan GoPay ke OpenAI LLC"
+                            uid=66_58 paragraph
+                              uid=66_59 StaticText "Dengan menghubungkan, kamu mengizinkan OpenAI LLC untuk:"
+                                uid=66_50 InlineTextBox "Dengan menghubungkan, kamu mengizinkan OpenAI "
+                                uid=66_50 InlineTextBox "LLC untuk:"
+                            uid=66_60 ignored
+                              uid=66_61 ignored
+                                uid=66_62 image "check" url="https://gwc.gopayapi.com/static/media/success-icon.45a1ef435153123e7a3ae40f1ed09ea8.svg"
+                              uid=66_63 paragraph
+                                uid=66_64 StaticText "Pakai GoPay sebagai metode pembayaran saat bertransaksi di OpenAI LLC"
+                                  uid=66_50 InlineTextBox "Pakai GoPay sebagai metode pembayaran saat "
+                                  uid=66_50 InlineTextBox "bertransaksi di OpenAI LLC"
+                            uid=66_65 ignored
+                              uid=66_66 ignored
+                                uid=66_67 image "check" url="https://gwc.gopayapi.com/static/media/success-icon.45a1ef435153123e7a3ae40f1ed09ea8.svg"
+                              uid=66_68 paragraph
+                                uid=66_69 StaticText "Mengakses ke saldo GoPay–mu lewat OpenAI LLC"
+                                  uid=66_50 InlineTextBox "Mengakses ke saldo GoPay–mu lewat OpenAI "
+                                  uid=66_50 InlineTextBox "LLC"
+                          uid=66_70 ignored
+                            uid=66_71 ignored
+                              uid=66_72 paragraph
+                                uid=66_73 StaticText "Dengan lanjut, kamu menyetujui "
+                                  uid=66_50 InlineTextBox "Dengan lanjut, kamu menyetujui "
+                                uid=66_74 link "Syarat & Ketentuan"
+                                  uid=66_75 StaticText "Syarat & Ketentuan"
+                                    uid=66_50 InlineTextBox "Syarat & Ketentuan"
+                                uid=66_76 StaticText " dan "
+                                  uid=66_50 InlineTextBox " dan "
+                                uid=66_77 link "Kebijakan Privasi"
+                                  uid=66_78 StaticText "Kebijakan Privasi"
+                                    uid=66_50 InlineTextBox "Kebijakan "
+                                    uid=66_50 InlineTextBox "Privasi"
+                                uid=66_79 StaticText "."
+                                  uid=66_50 InlineTextBox "."
+                            uid=66_80 button "Hubungkan"
+                              uid=66_81 heading "Hubungkan" level="3"
+                                uid=66_82 StaticText "Hubungkan"
+                                  uid=66_50 InlineTextBox "Hubungkan"
+                  uid=66_83 generic
+                  uid=66_84 generic
